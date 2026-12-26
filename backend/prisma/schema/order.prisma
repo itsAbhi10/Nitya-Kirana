@@ -1,0 +1,120 @@
+enum PaymentMethod {
+  COD
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  PENDING
+  COLLECTED
+  FAILED
+
+  @@map("payment_status")
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PACKED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  REJECTED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+// Database-level CHECK (quantity > 0) is enforced in the SQL migration.
+model Cart {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String   @unique @map("customer_id") @db.Uuid
+  shopId     String   @map("shop_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  customer User       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  shop     Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  items    CartItem[]
+
+  @@index([shopId])
+  @@map("carts")
+}
+
+model CartItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cartId     String   @map("cart_id") @db.Uuid
+  shopItemId String   @map("shop_item_id") @db.Uuid
+  quantity   Int
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  cart     Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, shopItemId])
+  @@map("cart_items")
+}
+
+// Orders are immutable financial records and are never deleted.
+// Database-level CHECKs (subtotal_paise >= 0, delivery_fee_paise >= 0, total_paise >= 0)
+// are enforced in the SQL migration.
+model Order {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber         String        @unique @map("order_number") @db.VarChar(32)
+  customerId          String        @map("customer_id") @db.Uuid
+  shopId              String        @map("shop_id") @db.Uuid
+  shopName            String        @map("shop_name") @db.VarChar(80)
+  status              OrderStatus   @default(PLACED)
+  paymentMethod       PaymentMethod @default(COD) @map("payment_method")
+  paymentStatus       PaymentStatus @default(PENDING) @map("payment_status")
+  subtotalPaise       Int           @map("subtotal_paise")
+  deliveryFeePaise    Int           @default(0) @map("delivery_fee_paise")
+  totalPaise          Int           @map("total_paise")
+  deliveryAddressLine String        @map("delivery_address_line") @db.VarChar(255)
+  deliveryLandmark    String?       @map("delivery_landmark") @db.VarChar(120)
+  deliveryCity        String        @map("delivery_city") @db.VarChar(80)
+  deliveryPincode     String        @map("delivery_pincode") @db.VarChar(6)
+  deliveryNote        String?       @map("delivery_note") @db.VarChar(250)
+  rejectionReason     String?       @map("rejection_reason") @db.VarChar(500)
+  cancellationReason  String?       @map("cancellation_reason") @db.VarChar(500)
+  placedAt            DateTime      @default(now()) @map("placed_at")
+  acceptedAt          DateTime?     @map("accepted_at")
+  packedAt            DateTime?     @map("packed_at")
+  outForDeliveryAt    DateTime?     @map("out_for_delivery_at")
+  deliveredAt         DateTime?     @map("delivered_at")
+  rejectedAt          DateTime?     @map("rejected_at")
+  cancelledAt         DateTime?     @map("cancelled_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  customer User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  shop     Shop        @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  items    OrderItem[]
+
+  @@index([customerId, placedAt])
+  @@index([shopId, status, placedAt])
+  @@index([status, placedAt])
+  @@map("orders")
+}
+
+// Database-level CHECKs (quantity > 0, unit_price_paise > 0, mrp_paise > 0, line_total_paise >= 0)
+// are enforced in the SQL migration.
+model OrderItem {
+  id             String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId        String  @map("order_id") @db.Uuid
+  shopItemId     String  @map("shop_item_id") @db.Uuid
+  productId      String  @map("product_id") @db.Uuid
+  productName    String  @map("product_name") @db.VarChar(120)
+  brand          String? @db.VarChar(80)
+  packLabel      String  @map("pack_label") @db.VarChar(40)
+  quantity       Int
+  unitPricePaise Int     @map("unit_price_paise")
+  mrpPaise       Int     @map("mrp_paise")
+  lineTotalPaise Int     @map("line_total_paise")
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Restrict)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_items")
+}

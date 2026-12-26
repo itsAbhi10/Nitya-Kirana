@@ -1,0 +1,18 @@
+code,name,description,sort_order
+CAT01,Fruits,Fresh seasonal and everyday fruits sourced for Indian households.,1
+CAT02,Vegetables,"Daily fresh vegetables, leafy greens, gourds, and roots.",2
+CAT03,"Rice, Grains & Flours","Staple Indian rice varieties, regional grains, poha, sabudana, and flours.",3
+CAT04,Pulses & Lentils,"Whole pulses, split dals, and regional sprouts/legumes.",4
+CAT05,Dairy & Eggs,"Fresh milk, curd, paneer, butter, cheese, and eggs.",5
+CAT06,Oils & Ghee,"Cooking oils, cold-pressed oils, and desi ghee.",6
+CAT07,Spices & Masalas,"Whole spices, ground powders, and Indian blended masalas.",7
+CAT08,Sugar & Pantry Essentials,"Sugar, jaggery, salt, baking basics, and cooking staples.",8
+CAT09,Snacks & Packaged Foods,"Namkeen, regional snacks, biscuits, noodles, and ready-to-eat items.",9
+CAT10,Bakery Products,"Breads, buns, pav, rusks, and everyday bakery staples.",10
+CAT11,Beverages,"Tea, coffee, health drinks, juices, and soft beverages.",11
+CAT12,Frozen Foods,"Frozen veggies, snacks, parathas, and ice cream.",12
+CAT13,Sauces & Condiments,"Ketchups, pickles, chutneys, spreads, and cooking sauces.",13
+CAT14,Dry Fruits & Nuts,"Almonds, cashews, raisins, dates, and healthy seeds.",14
+CAT15,Personal Care,"Soaps, shampoos, oral care, skincare, and grooming essentials.",15
+CAT16,Household Cleaning & Essentials,"Detergents, dishwashers, surface cleaners, and home supplies.",16
+CAT17,Pooja & Miscellaneous,"Incense, camphor, diyas, and daily utility items.",17

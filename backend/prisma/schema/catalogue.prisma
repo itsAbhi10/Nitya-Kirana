@@ -1,0 +1,95 @@
+enum PackSizeUnit {
+  G
+  KG
+  ML
+  L
+  PC
+  M
+
+  @@map("pack_size_unit")
+}
+
+enum ProductDietType {
+  VEG
+  NON_VEG
+  NOT_APPLICABLE
+  UNSPECIFIED
+
+  @@map("product_diet_type")
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("product_status")
+}
+
+enum ProductSource {
+  MASTER
+  SHOP_CUSTOM
+
+  @@map("product_source")
+}
+
+// Partial unique index on name WHERE parent_id IS NULL is defined in SQL migration
+// because PostgreSQL treats NULLs as distinct in standard unique indexes.
+model Category {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code        String?  @unique @db.VarChar(30)
+  name        String   @db.VarChar(80)
+  description String?  @db.VarChar(500)
+  parentId    String?  @map("parent_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@unique([parentId, name])
+  @@index([parentId, sortOrder])
+  @@map("categories")
+}
+
+// Database-level CHECKs (pack_size_value > 0, gst_rate_percent 0-40, source/owner_shop_id rule)
+// and partial unique indexes (barcode, MASTER duplicate, SHOP_CUSTOM duplicate) are defined
+// in the SQL migration because Prisma schema does not natively express them.
+model Product {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code               String?         @unique @db.VarChar(30)
+  name               String          @db.VarChar(120)
+  categoryId         String          @map("category_id") @db.Uuid
+  brand              String?         @db.VarChar(80)
+  description        String?         @db.VarChar(500)
+  packSizeValue      Decimal         @map("pack_size_value") @db.Decimal(10, 3)
+  packSizeUnit       PackSizeUnit    @map("pack_size_unit")
+  dietType           ProductDietType @default(UNSPECIFIED) @map("diet_type")
+  soldLooseCandidate Boolean         @default(false) @map("sold_loose_candidate")
+  referenceMrpPaise  Int?            @map("reference_mrp_paise")
+  barcode            String?         @db.VarChar(14)
+  hsnCode            String?         @map("hsn_code") @db.VarChar(8)
+  gstRatePercent     Decimal?        @map("gst_rate_percent") @db.Decimal(5, 2)
+  taxVerified        Boolean         @default(false) @map("tax_verified")
+  status             ProductStatus   @default(ACTIVE)
+  source             ProductSource   @default(MASTER)
+  ownerShopId        String?         @map("owner_shop_id") @db.Uuid
+  imageKey           String?         @map("image_key") @db.VarChar(255)
+  imageVersion       Int             @default(0) @map("image_version")
+  updatedByUserId    String?         @map("updated_by_user_id") @db.Uuid
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  ownerShop  Shop?       @relation(fields: [ownerShopId], references: [id], onDelete: Cascade)
+  shopItems  ShopItem[]
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([ownerShopId])
+  @@index([name])
+  @@map("products")
+}

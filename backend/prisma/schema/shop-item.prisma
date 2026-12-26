@@ -1,0 +1,23 @@
+// Database-level CHECK (price_paise >= 1 AND price_paise <= 10000000 AND
+// mrp_paise >= 1 AND mrp_paise <= 10000000 AND price_paise <= mrp_paise)
+// is defined in the SQL migration.
+model ShopItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shopId     String   @map("shop_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  pricePaise Int      @map("price_paise")
+  mrpPaise   Int      @map("mrp_paise")
+  inStock    Boolean  @default(true) @map("in_stock")
+  isListed   Boolean  @default(true) @map("is_listed")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  shop       Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([shopId, productId])
+  @@index([shopId, isListed])
+  @@map("shop_items")
+}

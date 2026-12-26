@@ -1,0 +1,17 @@
+// Database-level CHECK (role_id = 1) is enforced in the SQL migration because
+// Prisma schema does not natively express CHECK constraints.
+model CustomerProfile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  roleId    Int      @map("role_id") @db.SmallInt
+  fullName  String   @map("full_name") @db.VarChar(60)
+  email     String?  @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId, roleId], references: [id, roleId], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, roleId])
+  @@map("customer_profiles")
+}

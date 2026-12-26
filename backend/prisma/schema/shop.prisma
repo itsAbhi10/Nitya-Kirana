@@ -1,0 +1,63 @@
+enum ShopStatus {
+  PENDING_DOCUMENTS
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+
+  @@map("shop_status")
+}
+
+// Database-level CHECK (role_id = 2) is enforced in the SQL migration because
+// Prisma schema does not natively express CHECK constraints.
+model ShopkeeperProfile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  roleId    Int      @map("role_id") @db.SmallInt
+  ownerName String   @map("owner_name") @db.VarChar(60)
+  email     String?  @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId, roleId], references: [id, roleId], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, roleId])
+  @@map("shopkeeper_profiles")
+}
+
+model Shop {
+  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId          String     @unique @map("owner_user_id") @db.Uuid
+  name                 String     @db.VarChar(80)
+  addressLine          String     @map("address_line") @db.VarChar(255)
+  city                 String     @db.VarChar(80)
+  state                String     @db.VarChar(80)
+  pincode              String     @db.VarChar(6)
+  shopActLicenceNumber String     @map("shop_act_licence_number") @db.VarChar(30)
+  shopActExpiryDate    DateTime?  @map("shop_act_expiry_date") @db.Date
+  fssaiNumber          String     @unique @map("fssai_number") @db.VarChar(14)
+  fssaiExpiryDate      DateTime   @map("fssai_expiry_date") @db.Date
+  status               ShopStatus @default(PENDING_DOCUMENTS)
+  deliveryTimeInfo     String?    @map("delivery_time_info") @db.VarChar(120)
+  rejectionReason      String?    @map("rejection_reason") @db.VarChar(500)
+  suspensionReason     String?    @map("suspension_reason") @db.VarChar(500)
+  submittedAt          DateTime?  @map("submitted_at")
+  reviewedAt           DateTime?  @map("reviewed_at")
+  reviewedByUserId     String?    @map("reviewed_by_user_id") @db.Uuid
+  createdAt            DateTime   @default(now()) @map("created_at")
+  updatedAt            DateTime   @updatedAt @map("updated_at")
+
+  owner        User              @relation("ShopOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  reviewedBy   User?             @relation("ShopReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  documents      ShopDocument[]
+  reviewEvents   ShopReviewEvent[]
+  customProducts Product[]
+  shopItems      ShopItem[]
+  carts          Cart[]
+  orders         Order[]
+
+  @@unique([state, shopActLicenceNumber])
+  @@index([status, submittedAt])
+  @@map("shops")
+}

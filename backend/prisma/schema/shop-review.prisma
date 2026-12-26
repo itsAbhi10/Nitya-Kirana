@@ -1,0 +1,25 @@
+enum ShopReviewAction {
+  APPROVED
+  REJECTED
+  SUSPENDED
+  REACTIVATED
+
+  @@map("shop_review_action")
+}
+
+model ShopReviewEvent {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shopId          String           @map("shop_id") @db.Uuid
+  adminUserId     String           @map("admin_user_id") @db.Uuid
+  action          ShopReviewAction
+  reason          String?          @db.VarChar(500)
+  shopActVerified Boolean          @map("shop_act_verified")
+  fssaiVerified   Boolean          @map("fssai_verified")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  shop  Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  admin User @relation("AdminReviewer", fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@index([shopId, createdAt])
+  @@map("shop_review_events")
+}

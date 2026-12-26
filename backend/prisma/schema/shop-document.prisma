@@ -1,0 +1,24 @@
+enum ShopDocumentType {
+  SHOP_ACT_LICENCE
+  FSSAI_LICENCE
+
+  @@map("shop_document_type")
+}
+
+model ShopDocument {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shopId       String           @map("shop_id") @db.Uuid
+  type         ShopDocumentType
+  storageKey   String           @unique @map("storage_key") @db.VarChar(255)
+  originalName String           @map("original_name") @db.VarChar(255)
+  mimeType     String           @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int              @map("size_bytes")
+  sha256       String           @db.VarChar(64)
+  isCurrent    Boolean          @default(true) @map("is_current")
+  uploadedAt   DateTime         @default(now()) @map("uploaded_at")
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, type, isCurrent])
+  @@map("shop_documents")
+}

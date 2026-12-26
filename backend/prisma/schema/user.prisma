@@ -1,0 +1,33 @@
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+
+  @@map("user_status")
+}
+
+model User {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone            String     @unique @db.VarChar(20)
+  passwordHash     String     @map("password_hash")
+  roleId           Int        @map("role_id") @db.SmallInt
+  status           UserStatus @default(ACTIVE)
+  failedLoginCount Int        @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?  @map("locked_until")
+  lastLoginAt      DateTime?  @map("last_login_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  role              Role               @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customerProfile   CustomerProfile?
+  shopkeeperProfile ShopkeeperProfile?
+  ownedShop         Shop?              @relation("ShopOwner")
+  reviewedShops     Shop[]             @relation("ShopReviewer")
+  shopReviewEvents  ShopReviewEvent[]  @relation("AdminReviewer")
+  sessions          Session[]
+  cart              Cart?
+  orders            Order[]
+
+  @@unique([id, roleId])
+  @@index([roleId])
+  @@map("users")
+}
